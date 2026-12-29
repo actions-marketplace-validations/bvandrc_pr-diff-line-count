@@ -9,13 +9,11 @@ Conventions live outside this file, synced from https://github.com/bvandrc/bvand
 - @conventions/typescript.md — language-level TypeScript/JavaScript rules
 - @conventions/ts-testing-all.md — testing rules shared by every TypeScript suite: test IDs, naming, assertions
 - @conventions/ts-unit-testing.md — unit test layout, naming, fixtures, and assertions
-- @conventions/all.md — practice for every repo: branches, formatting, markdown, PR reviews
+- @conventions/all.md — practice for every repo: branches, formatting, writing, PR reviews
 
 `conventions/` is overwritten on every sync. Edit a rule upstream, never in that directory.
 
-`biome.jsonc` extends `conventions/biome.base.json`, so the lint and format rules are synced too rather than restated here. The only local addition is excluding the build output from checks.
-
-Biome does not format markdown, so **Prettier** owns `**/*.md` and nothing else. `proseWrap: "never"` enforces the no-hard-wrap rule rather than merely tolerating it — it unwraps a hard-wrapped paragraph instead of passing it. The cost is that Prettier then stops padding table cells, so markdown tables are unaligned in source and only line up rendered. Code fences are formatted too (the default), so a YAML example has to be a valid document at column zero: write a fragment under a `steps:` key rather than indenting it by hand, or Prettier dedents it and the snippet stops being pasteable.
+`biome.jsonc` extends `conventions/biome.base.jsonc`, so the lint and format rules are synced too rather than restated here.
 
 ## Commands
 
@@ -27,11 +25,9 @@ The package manager is **pnpm** — `packageManager` in `package.json` pins the 
 | `pnpm build` | Bundle `src/` to `dist/index.cjs` with esbuild |
 | `pnpm test:unit` | Vitest unit tests |
 | `pnpm lint` | Biome lint |
-| `pnpm lint:md` | Prettier check on markdown |
-| `pnpm format` | Biome format + markdown format — **run before every commit** |
-| `pnpm format:md` | Prettier write on markdown |
+| `pnpm format` | Biome format, markdown included — **run before every commit** |
 | `pnpm ts:check` | TypeScript check |
-| `pnpm check` | ts + lint + markdown check (what CI runs) |
+| `pnpm check` | ts + lint (what CI runs) |
 | `pnpm cloc:check` | Compare the pinned cloc release against upstream's latest |
 
 ## Gotchas
@@ -45,5 +41,4 @@ The package manager is **pnpm** — `packageManager` in `package.json` pins the 
 - **`src/cloc/__tests__/run.test.ts` drives the real cloc against real git history**: it builds throwaway repositories, so it needs `git` and network on first run. The rename case is the regression test for the version trap above.
 - **The category patterns are deliberately not inputs yet**: they live in `DEFAULT_CATEGORY_GLOBS` (`src/tally.ts`), and `src/__tests__/tally.test.ts` drives its cases off that constant rather than a copy, so a case is a claim about what users get. Making them configurable is a later change -- it was written and pulled back out, so read issue #5 before rebuilding it.
 - **A loose schema should not leak an index signature into its type**: `z.infer` of a `loose()` object carries `{ [k: string]: unknown }`, which makes every typo readable as `unknown`. `run.ts` runs the inference through `OmitIndexSignatureDeep` (`src/utils/type-utils.ts`), so parsing stays tolerant of a new cloc field while the type stays closed and the types stay derived from the schemas. It recurses into a map's values rather than emptying it, since a type whose only keys are an index signature is one the schema asked for. type-fest is a devDependency and ships only declarations, so it costs nothing at runtime.
-- **Typed `Object` walks**: `typedKeys`, `typedEntries`, and `typedFromEntries`, exported from `src/utils/index.ts`, are ours. They are the builtins with the cast a call site would otherwise write by hand, so reach for one instead of asserting the result -- and leave `Object.keys`/`entries`/`fromEntries` alone where the widened type is what's wanted.
 - **Verify against a real runner, not just unit tests**: build the bundle and run `dist/index.cjs` against a real repository with `INPUT_*`, `RUNNER_TOOL_CACHE`, `RUNNER_TEMP`, `GITHUB_OUTPUT`, and `GITHUB_STEP_SUMMARY` set. Every bug found so far was invisible to unit tests.
